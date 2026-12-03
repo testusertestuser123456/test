@@ -1,0 +1,17 @@
+さっきの6点を発表の流れとして1枚にまとめ直します。
+① memfd の概要
+memfd_create()(Linux kernel 3.17〜)でメモリ上に匿名ファイルを作り fd を返す。memfd コマンドは Linux 実行ファイルを memfd_create API で RAM 上に匿名ファイルとして読み込み、実行して結果を返す。ファイルは空文字列の名前で作られ、ディスクには書かれない。  (specterops)
+② 動作
+create → write → execveat の3ステップ。memfd_create() で fd 取得 → ELF を書き込み → /proc/self/fd/<fd> 経由で実行。ディスクに着地しない。
+③ コマンド
+構文は memfd file [args]。file は実行したい Linux 実行ファイル、args はその実行ファイルに渡す引数。MITRE ATT&CK は T1055 Process Injection にマッピング。  (specterops)
+④ 仕組み(Dockerイメージ取得)
+install → .env に3変数(REMOTE_IMAGE / USE_BUILD_CONTEXT / USE_VOLUME)→ デフォルトは pull、USE_BUILD_CONTEXT=true でローカル build に分岐。
+⑤ 複数引数のエラー
+memfd file [args] で実行ファイルに複数の引数を渡す部分。args の分割・クオート処理が絡むところで、引数の渡し方を誤るとエラーになりやすいポイント。※具体的なエラー文面があれば貼ってください。正確にドキュメントへ追記します。
+⑥ memfd 編集のためのイメージ変更
+memfd コマンドの挙動を自分で編集するには、リモートイメージからローカルビルドに切り替える:
+sudo ./mythic-cli config set merlin_use_build_context true
+sudo ./mythic-cli config set merlin_use_volume false
+sudo ./mythic-cli build merlin
+⑤と⑥はまだドキュメントに独立セクションがないので、追記しましょうか?⑤はエラー文面をもらえれば、より正確に書けます。
